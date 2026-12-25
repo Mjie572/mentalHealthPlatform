@@ -2,7 +2,7 @@
   <div class="system-assistant page">
     <div class="page-header">
       <h2>界面引导智能助手</h2>
-      <p>心小导</p>
+      <p>心小理</p>
     </div>
 
     <div class="chat-container">
@@ -22,75 +22,81 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { createDifyClient } from '@/api/dify.js'
+
+import { callDifyAdvisor } from '@/api/decompress.js'
 
 const input = ref('')
 const messages = ref([])
 const loading = ref(false)
 const conversationId = ref(null)
 
-const difyClient = createDifyClient({ initialBaseURL: '/v1', initialApiKey: 'app-MuJVvt9C7n5ee2LAygf2wQUC' })
-
 // 获取当前用户ID（用户名），未登录则为 guest
 const getCurrentUserId = () => localStorage.getItem('username') || sessionStorage.getItem('username') || 'guest'
 
-let currentStreamStopFunction = null;
+let currentAbortController = null
 
 const sendMessage = (queryText, isInitial = false) => {
-  if (!isInitial && !queryText.trim()) return;
+  if (!isInitial && !queryText.trim()) return
 
-  if (currentStreamStopFunction) {
-    currentStreamStopFunction();
-    currentStreamStopFunction = null;
+  // 如果存在进行中的请求，先取消
+  if (currentAbortController) {
+    try { currentAbortController.abort() } catch (e) {}
+    currentAbortController = null
   }
 
   if (!isInitial) {
-    messages.value.push({ role: 'user', content: queryText });
-    input.value = '';
+    messages.value.push({ role: 'user', content: queryText })
+    input.value = ''
   }
 
-  loading.value = true;
-  let botMessageIndex = messages.value.length;
-  messages.value.push({ role: 'bot', content: '' }); // Placeholder for bot's streaming response
+  loading.value = true
+  let botMessageIndex = messages.value.length
+  messages.value.push({ role: 'bot', content: '' })
 
-  currentStreamStopFunction = difyClient.sendChatStream({
-    query: queryText,
-    inputs: {},
-    conversation_id: conversationId.value,
-    user: getCurrentUserId(),
-    onMessage: (data) => {
-      if (data.event === 'agent_message' || data.event === 'message') {
-        messages.value[botMessageIndex].content += data.answer;
-      } else if (data.event === 'message_end') {
-        if (data.conversation_id) {
-          conversationId.value = data.conversation_id;
-        }
+  currentAbortController = new AbortController()
+  callDifyAdvisor(
+    {
+      userId: getCurrentUserId(),
+      message: queryText,
+      emotionTags: [],
+      emotionScore: undefined,
+      conversationId: conversationId.value,
+      abortController: currentAbortController
+    },
+    // onMessage
+    (chunk, fullAnswer) => {
+      if (messages.value[botMessageIndex]) {
+        messages.value[botMessageIndex].content = fullAnswer || (messages.value[botMessageIndex].content + (chunk || ''))
       }
     },
-    onComplete: () => {
-      loading.value = false;
-      currentStreamStopFunction = null;
-      // If the bot message is empty after completion (e.g., no content received), remove it
-      if (messages.value[botMessageIndex].content === '') {
-        messages.value.pop();
-      }
+    // onError
+    (err) => {
+      loading.value = false
+      currentAbortController = null
+      const errorMessage = '请求失败：' + (err?.message || '未知错误')
+      messages.value[botMessageIndex] = { role: 'bot error', content: errorMessage }
     },
-    onError: (err) => {
-      loading.value = false;
-      currentStreamStopFunction = null;
-      const errorMessage = '请求失败：' + (err?.message || '未知错误');
-      messages.value[botMessageIndex] = { role: 'bot error', content: errorMessage }; // Replace with error message
+    // onEnd
+    ({ fullAnswer, conversationId: convId }) => {
+      if (convId) conversationId.value = convId
+      loading.value = false
+      currentAbortController = null
+      if (!fullAnswer && messages.value[botMessageIndex]?.content === '') {
+        messages.value.splice(botMessageIndex, 1)
+      }
     }
-  });
-};
+  ).catch(() => {
+    // 错误已通过 onError 展示到聊天气泡，吞掉未处理的 rejection 避免控制台未捕获异常
+  })
+}
 
 onMounted(() => {
-  sendMessage('你好', true); // Send an initial greeting from the bot
-});
+  sendMessage('你好', true)
+})
 
 const handleSend = () => {
-  sendMessage(input.value);
-};
+  sendMessage(input.value)
+}
 </script>
 
 <style scoped>

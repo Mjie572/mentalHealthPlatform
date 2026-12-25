@@ -4,9 +4,6 @@
  * 文件命名规范：alertService.js（便于5人分工合并）
  */
 
-const axios = require('axios')
-const GlobalConfig = require('../config/GlobalConfig')
-
 /**
  * 检查情绪是否需要预警
  * @param {Object} emotionRecord - 情绪记录
@@ -56,26 +53,7 @@ async function checkAndAlert(emotionRecord, userId) {
  */
 async function callProfessionalBooking(emotionTag, userId) {
   try {
-    // Demo版逻辑
-    if (GlobalConfig.systemConfig.isDemo) {
-      // 根据情绪标签匹配咨询师
-      const matchedConsultant = GlobalConfig.demoConsultantList.find(
-        consultant => consultant.tag.includes(emotionTag)
-      ) || GlobalConfig.demoConsultantList[0]
-
-      return {
-        success: true,
-        appointmentId: `DEMO-${Date.now()}`,
-        consultantId: matchedConsultant.id,
-        consultantName: matchedConsultant.name,
-        emotionTag,
-        timeSlot: '2024-12-10 14:00-15:00',
-        status: 'pending',
-        message: 'Demo版模拟数据：预约成功'
-      }
-    }
-
-    // 正式版：调用模块5预约服务（内部调用）
+    // 调用模块5预约服务（内部调用）
     try {
       const professionalService = require('./professionalService')
       const result = await professionalService.createAppointment({

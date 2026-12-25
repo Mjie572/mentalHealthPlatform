@@ -5,25 +5,33 @@
 
 import request from './request'
 
+// 将 Markdown 清理为纯口语化纯文本（移除标题/列表/代码/引用/粗斜体/链接/表格等排版符号）
+const stripMarkdown = (md) => {
+  if (md == null) return ''
+  let text = String(md)
+  text = text.replace(/```[a-zA-Z0-9_+-]*\n?([\s\S]*?)```/g, '$1')
+  text = text.replace(/`+([^`]+)`+/g, '$1')
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '')
+  text = text.replace(/^\s{0,3}>\s?/gm, '')
+  text = text.replace(/\*\*([^*]+)\*\*/g, '$1')
+  text = text.replace(/__([^_]+)__/g, '$1')
+  text = text.replace(/~~([^~]+)~~/g, '$1')
+  text = text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2')
+  text = text.replace(/(^|[^_])_([^_\n]+)_(?!_)/g, '$1$2')
+  text = text.replace(/^\s*\[([ xX])\]\s+/gm, '')
+  text = text.replace(/^\s*[-*+]\s+/gm, '')
+  text = text.replace(/^\s*\d+[.)]\s+/gm, '')
+  text = text.replace(/^\s*([-*_])\s*(\1\s*){2,}$/gm, '')
+  text = text.replace(/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/gm, '')
+  text = text.replace(/^\s*\|/gm, '').replace(/\|\s*$/gm, '').replace(/\|/g, ' ')
+  text = text.replace(/\n{3,}/g, '\n\n')
+  text = text.replace(/[ \t]+$/gm, '')
+  return text.trim()
+}
+
 // ========== 小游戏相关 ==========
-// 获取小游戏列表
-export const getGames = (params) => {
-  return request({
-    url: '/decompress/games',
-    method: 'get',
-    params
-  })
-}
-
-// 开始游戏
-export const startGame = (data) => {
-  return request({
-    url: '/decompress/games/start',
-    method: 'post',
-    data
-  })
-}
-
 // 完成游戏
 export const completeGame = (data) => {
   return request({
@@ -69,24 +77,11 @@ export const getQuestionResult = (resultId) => {
 }
 
 // ========== Dify心理顾问对接 ==========
-// 调用Dify智能体（通过后端中转，Streaming流式模式）
-export const callDifyAdvisor = (data, onMessage, onError, onEnd) => {
-  // 使用fetch处理SSE流式响应
+// 内部通用：通过后端中转以 SSE 流式模式调用指定的 Dify 端点
+const streamDifyChat = (url, data, onMessage, onError, onEnd) => {
   return new Promise((resolve, reject) => {
-    const { userId, message, emotionTags, emotionScore, conversationId } = data;
-    
-    // 构建请求体
-    const requestBody = {
-      userId,
-      message,
-      emotionTags,
-      emotionScore,
-      conversationId
-    };
-    
-    // 获取API基础URL
-    const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
-    const url = `${baseURL}/ai/dify/chat`;
+    // 构建请求体：透传前端传入的所有字段（userId/message/conversationId 等）
+    const requestBody = { ...(data || {}) };
     
     // 发送请求
     fetch(url, {
@@ -157,7 +152,7 @@ export const callDifyAdvisor = (data, onMessage, onError, onEnd) => {
                   if (eventData.answer) {
                     fullAnswer += eventData.answer;
                     if (onMessage) {
-                      onMessage(eventData.answer, eventData.fullAnswer || fullAnswer);
+                      onMessage(stripMarkdown(eventData.answer), stripMarkdown(eventData.fullAnswer || fullAnswer));
                     }
                   }
                   
@@ -166,7 +161,7 @@ export const callDifyAdvisor = (data, onMessage, onError, onEnd) => {
                   }
                 } else if (eventType === 'message_end') {
                   // 消息结束
-                  fullAnswer = eventData.fullAnswer || fullAnswer;
+                  fullAnswer = stripMarkdown(eventData.fullAnswer || fullAnswer);
                   conversationId = eventData.conversationId || conversationId;
                   
                   console.log('收到message_end事件:', {
@@ -223,19 +218,22 @@ export const callDifyAdvisor = (data, onMessage, onError, onEnd) => {
   });
 }
 
+// 「心小理」界面引导助手（全局悬浮助手 / 系统集成入口使用）
+export const callDifyAdvisor = (data, onMessage, onError, onEnd) => {
+  const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+  return streamDifyChat(`${baseURL}/ai/dify/chat`, data, onMessage, onError, onEnd);
+};
+
+// 「心理顾问」（多维解压 → 心理顾问页面使用，独立智能体，不做界面引导）
+export const callDifyCounselor = (data, onMessage, onError, onEnd) => {
+  const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+  return streamDifyChat(`${baseURL}/ai/dify/counselor`, data, onMessage, onError, onEnd);
+};
+
 // 获取对话历史
 export const getDifyHistory = (params) => {
   return request({
     url: '/ai/dify/history',
-    method: 'get',
-    params
-  })
-}
-
-// 获取会话列表
-export const getDifyConversations = (params) => {
-  return request({
-    url: '/ai/dify/conversations',
     method: 'get',
     params
   })

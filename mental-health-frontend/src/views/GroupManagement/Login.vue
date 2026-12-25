@@ -30,6 +30,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import request from '@/api/request.js'
+import { setCurrentUserId } from '@/store'
 
 const router = useRouter()
 const route = useRoute()
@@ -88,6 +89,8 @@ const login = async () => {
       localStorage.removeItem('username')
       localStorage.removeItem('rememberMe')
     }
+    // 写入真实 userId（用户隔离的关键：后续所有接口与报告均按此用户聚合）
+    if (user.id) setCurrentUserId(user.id)
     const redirect = route.query.redirect || '/system/account'
     alert('登录成功')
     router.replace(redirect)

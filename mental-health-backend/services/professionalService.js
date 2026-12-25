@@ -39,7 +39,7 @@ async function createAppointment(params) {
     // 1. 匹配咨询师
     let selectedConsultant = null
     if (consultantId) {
-      const consultantList = GlobalConfig.demoConsultantList // 实际应该从数据库获取
+      const consultantList = GlobalConfig.consultantList // 后续可迁移至数据库
       selectedConsultant = consultantList.find(c => c.id === consultantId)
       if (!selectedConsultant) {
         return {
@@ -49,7 +49,7 @@ async function createAppointment(params) {
       }
     } else {
       // 根据emotionTag自动匹配
-      const consultantList = GlobalConfig.demoConsultantList // 实际应该从数据库获取
+      const consultantList = GlobalConfig.consultantList // 后续可迁移至数据库
       selectedConsultant = consultantList.find(c => c.tag.includes(emotionTag))
       if (!selectedConsultant) {
         selectedConsultant = consultantList[0] // 默认选择第一个

@@ -2,7 +2,7 @@
   <div class="emotion-archive">
     <div class="page-header">
       <h2>情绪档案可视化</h2>
-      <p>成员A开发：对接情绪数据展示，支持时间范围查询</p>
+      <p>按时间范围查询历史情绪记录，可视化追踪情绪变化</p>
     </div>
 
     <div class="archive-container">

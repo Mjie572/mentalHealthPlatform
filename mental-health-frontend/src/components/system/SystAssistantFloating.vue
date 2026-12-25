@@ -1,7 +1,7 @@
 <template>
   <BaseModal
     :visible="visible"
-    title="心小导 · 智能助手"
+    title="心小理 · 智能助手"
     :position="'bottom-right'"
     :overlayTransparent="true"
     :closeOnClickOverlay="false"
@@ -60,7 +60,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import BaseModal from '@/components/common/BaseModal.vue'
-import { createDifyClient } from '@/api/dify.js'
+import { callDifyAdvisor } from '@/api/decompress.js'
 
 const visible = ref(false)
 const input = ref('')
@@ -75,16 +75,12 @@ const suggestions = [
   '使用指南',
 ]
 
-// 使用环境变量控制 Dify 是否启用，避免未配置时请求错误
-const DIFY_BASE_URL = import.meta.env.VITE_DIFY_BASE_URL || ''
-const DIFY_API_KEY = import.meta.env.VITE_DIFY_API_KEY || ''
-const difyEnabled = !!DIFY_BASE_URL && !!DIFY_API_KEY
-const difyClient = createDifyClient({ initialBaseURL: DIFY_BASE_URL, initialApiKey: DIFY_API_KEY })
+// 统一通过后端代理调用Dify，无需在前端读取密钥或基础地址
 
 // 获取当前用户ID（用户名），未登录则为 guest
 const getCurrentUserId = () => localStorage.getItem('username') || sessionStorage.getItem('username') || 'guest'
 
-let currentStreamStopFunction = null;
+let currentAbortController = null;
 
 const formatTime = (d = new Date()) => {
   const pad = (n) => String(n).padStart(2, '0');
@@ -106,11 +102,11 @@ const handleClose = () => {
 }
 
 const stopGenerating = () => {
-  if (currentStreamStopFunction) {
-    currentStreamStopFunction();
-    currentStreamStopFunction = null;
+  if (currentAbortController) {
+    try { currentAbortController.abort() } catch (e) {}
+    currentAbortController = null
   }
-  loading.value = false;
+  loading.value = false
 }
 
 const clearConversation = () => {
@@ -122,61 +118,59 @@ const clearConversation = () => {
 const sendMessage = (queryText, isInitial = false) => {
   if (!isInitial && !queryText.trim()) return;
 
-  // 未配置 Dify 时，提示并跳过真实请求
-  if (!difyEnabled) {
-    loading.value = false;
-    const tip = '助手暂未配置，当前仅展示 UI（请设置 VITE_DIFY_BASE_URL 与 VITE_DIFY_API_KEY 后启用）。'
-    if (isInitial) {
-      messages.value.push({ role: 'bot', content: tip, time: formatTime() })
-    } else {
-      messages.value.push({ role: 'bot', content: tip, time: formatTime() })
-    }
-    return;
-  }
-
-  if (currentStreamStopFunction) {
-    currentStreamStopFunction();
-    currentStreamStopFunction = null;
+  // 如果存在进行中的请求，先取消
+  if (currentAbortController) {
+    try { currentAbortController.abort() } catch (e) {}
+    currentAbortController = null
   }
 
   if (!isInitial) {
-    messages.value.push({ role: 'user', content: queryText, time: formatTime() });
-    input.value = '';
+    messages.value.push({ role: 'user', content: queryText, time: formatTime() })
+    input.value = ''
   }
 
-  loading.value = true;
-  let botMessageIndex = messages.value.length;
-  messages.value.push({ role: 'bot', content: '', time: formatTime() }); // Placeholder for bot's streaming response
+  loading.value = true
+  let botMessageIndex = messages.value.length
+  messages.value.push({ role: 'bot', content: '', time: formatTime() })
 
-  currentStreamStopFunction = difyClient.sendChatStream({
-    query: queryText,
-    inputs: {},
-    conversation_id: conversationId.value,
-    user: getCurrentUserId(),
-    onMessage: (data) => {
-      if (data.event === 'agent_message' || data.event === 'message') {
-        messages.value[botMessageIndex].content += data.answer;
-      } else if (data.event === 'message_end') {
-        if (data.conversation_id) {
-          conversationId.value = data.conversation_id;
-        }
+  // 通过后端中转进行流式对话
+  currentAbortController = new AbortController()
+  callDifyAdvisor(
+    {
+      userId: getCurrentUserId(),
+      message: queryText,
+      emotionTags: [],
+      emotionScore: undefined,
+      conversationId: conversationId.value,
+      abortController: currentAbortController
+    },
+    // onMessage（chunk, fullAnswer）
+    (chunk, fullAnswer) => {
+      if (messages.value[botMessageIndex]) {
+        messages.value[botMessageIndex].content = fullAnswer || (messages.value[botMessageIndex].content + (chunk || ''))
       }
     },
-    onComplete: () => {
-      loading.value = false;
-      currentStreamStopFunction = null;
-      if (messages.value[botMessageIndex]?.content === '') {
-        messages.value.splice(botMessageIndex, 1);
-      }
+    // onError
+    (err) => {
+      loading.value = false
+      currentAbortController = null
+      const errorMessage = '请求失败：' + (err?.message || '未知错误')
+      messages.value[botMessageIndex] = { role: 'bot error', content: errorMessage, time: formatTime() }
     },
-    onError: (err) => {
-      loading.value = false;
-      currentStreamStopFunction = null;
-      const errorMessage = '请求失败：' + (err?.message || '未知错误');
-      messages.value[botMessageIndex] = { role: 'bot error', content: errorMessage, time: formatTime() };
+    // onEnd
+    ({ fullAnswer, conversationId: convId }) => {
+      if (convId) conversationId.value = convId
+      loading.value = false
+      currentAbortController = null
+      if (!fullAnswer && messages.value[botMessageIndex]?.content === '') {
+        // 若无内容则移除占位符
+        messages.value.splice(botMessageIndex, 1)
+      }
     }
-  });
-};
+  ).catch(() => {
+    // 错误已通过 onError 展示到聊天气泡，吞掉未处理的 rejection 避免控制台未捕获异常
+  })
+}
 
 const handleSuggestion = (text) => {
   if (loading.value) return;
@@ -184,22 +178,19 @@ const handleSuggestion = (text) => {
 }
 
 onMounted(() => {
-  window.addEventListener('assistant:open', openHandler);
-  if (difyEnabled) {
-    sendMessage('你好', true); // 初始问候
-  } else {
-    messages.value.push({ role: 'bot', content: '助手暂未配置，当前仅展示 UI。', time: formatTime() })
-  }
-});
+  window.addEventListener('assistant:open', openHandler)
+  // 初始问候（通过后端中转）
+  sendMessage('你好', true)
+})
 
 onBeforeUnmount(() => {
   window.removeEventListener('assistant:open', openHandler)
-  stopGenerating();
+  stopGenerating()
 })
 
 const handleSend = () => {
-  sendMessage(input.value);
-};
+  sendMessage(input.value)
+}
 </script>
 
 <style scoped>

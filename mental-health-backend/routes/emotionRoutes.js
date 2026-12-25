@@ -9,10 +9,9 @@ const router = express.Router()
 const fs = require('fs')
 const path = require('path')
 const { v4: uuidv4 } = require('uuid')
-const GlobalConfig = require('../config/GlobalConfig')
-const emotionService = require('../services/emotionService')
 const emotionAnalyzeService = require('../services/emotionAnalyzeService')
 const alertService = require('../services/alertService')
+const { send, getCurrentUserId } = require('../services/responseHelper')
 
 const DATA_DIR = path.join(__dirname, '../data')
 const EMOTION_FILE = path.join(DATA_DIR, 'emotions.json')
@@ -22,27 +21,34 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR)
 if (!fs.existsSync(EMOTION_FILE)) fs.writeFileSync(EMOTION_FILE, '[]')
 
 /**
- * 统一响应格式
+ * 本地启发式情绪分析（Dify 不可用时的降级方案，保证情绪采集功能可用）
  */
-const send = (res, code, data = null, msg = 'ok') => {
-  res.json({ code, msg, data })
-}
-
-/**
- * 获取当前用户ID（从JWT token或session）
- */
-const getCurrentUserId = (req) => {
-  // 优先从JWT token获取
-  if (req.user && req.user.uid) {
-    return req.user.uid
+function localAnalyzeEmotion(content) {
+  const text = String(content || '')
+  const rules = [
+    { tag: '愉悦', score: 88, keywords: ['开心', '快乐', '高兴', '愉悦', '兴奋', '好开心', '幸福'] },
+    { tag: '焦虑', score: 42, keywords: ['焦虑', '紧张', '担心', '害怕', '不安', '忐忑'] },
+    { tag: '平静', score: 72, keywords: ['平静', '放松', '安静', '宁静', '还好', '一般'] },
+    { tag: '烦躁', score: 38, keywords: ['烦躁', '生气', '愤怒', '恼火', '郁闷'] },
+    { tag: '低落', score: 22, keywords: ['难过', '低落', '伤心', '悲伤', '绝望', '想哭'] }
+  ]
+  for (const rule of rules) {
+    if (rule.keywords.some(k => text.includes(k))) {
+      const advice = rule.tag === '愉悦' ? '继续保持积极心态，记录开心的瞬间'
+        : rule.tag === '平静' ? '保持当前节奏，适度放松'
+        : '尝试深呼吸或与信任的人倾诉，必要时寻求专业帮助'
+      return {
+        emotionTag: rule.tag,
+        emotionScore: rule.score,
+        analysis: `（本地分析）检测到「${rule.tag}」情绪倾向。建议：${advice}。`
+      }
+    }
   }
-  // 从session获取
-  if (req.session && req.session.userId) {
-    return req.session.userId
+  return {
+    emotionTag: '平静',
+    emotionScore: 60,
+    analysis: '（本地分析）未检测到明显情绪倾向，建议持续记录以观察变化。'
   }
-  // 从请求头获取（Demo版兼容）
-  const userId = req.headers['x-user-id']
-  return userId || GlobalConfig.getCurrentUserId() || ''
 }
 
 /**
@@ -66,30 +72,18 @@ router.post('/submit', async (req, res) => {
       return send(res, 400, null, '参数错误：dataType必须是text/voice/behavior之一')
     }
 
-    // Demo版检查
-    if (GlobalConfig.systemConfig.isDemo) {
-      // Demo版返回模拟数据
-      const mockEmotionTag = GlobalConfig.emotionCommonTags[Math.floor(Math.random() * GlobalConfig.emotionCommonTags.length)]
-      const mockResult = {
-        id: uuidv4(),
-        userId: userId || 'demo-user',
-        dataType,
-        content,
-        timestamp: timestamp || Date.now(),
-        emotionTag: mockEmotionTag,
-        emotionScore: Math.floor(Math.random() * 40) + 60, // 60-100
-        aiAnalysis: 'Demo版AI分析结果：检测到情绪波动，建议关注心理健康',
-        createdAt: new Date().toISOString()
-      }
-
-      // 模拟存储（实际Demo版不存储）
-      return send(res, 200, mockResult, 'Demo版模拟数据：情绪数据提交成功')
-    }
-
-    // 正式版逻辑：调用AI分析
+    // 调用AI分析（失败时降级到本地启发式分析，保证功能可用）
     const aiResult = await emotionAnalyzeService.analyzeEmotion(content, dataType)
-    if (!aiResult || !aiResult.success) {
-      return send(res, 500, null, 'AI分析失败：' + (aiResult?.error || '未知错误'))
+    let analysis
+    if (aiResult && aiResult.success) {
+      analysis = {
+        emotionTag: aiResult.emotionTag,
+        emotionScore: aiResult.emotionScore,
+        analysis: aiResult.analysis
+      }
+    } else {
+      analysis = localAnalyzeEmotion(content)
+      console.warn('Dify 分析不可用，已降级到本地分析:', aiResult?.error || '未知错误')
     }
 
     // 存储情绪档案
@@ -99,21 +93,21 @@ router.post('/submit', async (req, res) => {
       dataType,
       content,
       timestamp: timestamp || Date.now(),
-      emotionTag: aiResult.emotionTag,
-      emotionScore: aiResult.emotionScore,
-      aiAnalysis: aiResult.analysis,
+      emotionTag: analysis.emotionTag,
+      emotionScore: analysis.emotionScore,
+      aiAnalysis: analysis.analysis,
       createdAt: new Date().toISOString()
+    }
+
+    // 检查是否需要预警（在持久化前计算，确保 alertInfo 一并写入文件）
+    const alertResult = await alertService.checkAndAlert(emotionRecord, userId)
+    if (alertResult && alertResult.needAlert) {
+      emotionRecord.alertInfo = alertResult
     }
 
     const emotions = JSON.parse(fs.readFileSync(EMOTION_FILE, 'utf-8') || '[]')
     emotions.push(emotionRecord)
     fs.writeFileSync(EMOTION_FILE, JSON.stringify(emotions, null, 2), 'utf-8')
-
-    // 检查是否需要预警
-    const alertResult = await alertService.checkAndAlert(emotionRecord, userId)
-    if (alertResult && alertResult.needAlert) {
-      emotionRecord.alertInfo = alertResult
-    }
 
     return send(res, 200, emotionRecord, '情绪数据提交成功')
   } catch (error) {
@@ -141,39 +135,7 @@ router.get('/history', (req, res) => {
     const userId = requestedUserId || getCurrentUserId(req)
     const { startTime, endTime } = req.query
 
-    // Demo版检查
-    if (GlobalConfig.systemConfig.isDemo) {
-      // Demo版返回模拟历史数据
-      const mockHistory = []
-      const now = Date.now()
-      for (let i = 0; i < 10; i++) {
-        const mockTag = GlobalConfig.emotionCommonTags[Math.floor(Math.random() * GlobalConfig.emotionCommonTags.length)]
-        mockHistory.push({
-          id: uuidv4(),
-          userId: userId || 'demo-user',
-          dataType: ['text', 'voice', 'behavior'][Math.floor(Math.random() * 3)],
-          content: `Demo版模拟情绪数据 ${i + 1}`,
-          timestamp: now - (i * 86400000), // 每天一条
-          emotionTag: mockTag,
-          emotionScore: Math.floor(Math.random() * 40) + 60,
-          aiAnalysis: 'Demo版AI分析结果',
-          createdAt: new Date(now - (i * 86400000)).toISOString()
-        })
-      }
-
-      // 时间范围过滤
-      let filteredHistory = mockHistory
-      if (startTime) {
-        filteredHistory = filteredHistory.filter(item => item.timestamp >= parseInt(startTime))
-      }
-      if (endTime) {
-        filteredHistory = filteredHistory.filter(item => item.timestamp <= parseInt(endTime))
-      }
-
-      return send(res, 200, filteredHistory, 'Demo版模拟数据：情绪历史查询成功')
-    }
-
-    // 正式版逻辑：从文件读取
+    // 从文件读取真实历史数据
     const emotions = JSON.parse(fs.readFileSync(EMOTION_FILE, 'utf-8') || '[]')
     let userEmotions = emotions.filter(e => e.userId === userId)
 
@@ -198,6 +160,7 @@ router.get('/history', (req, res) => {
       emotionTag: record.emotionTag,
       emotionScore: record.emotionScore,
       aiAnalysis: record.aiAnalysis,
+      alertInfo: record.alertInfo || null,
       createdAt: record.createdAt
     }))
 

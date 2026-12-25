@@ -5,6 +5,8 @@
       <p>基于AI分析生成的周心理健康维护计划</p>
     </div>
 
+    <div v-if="errorMsg" class="status-banner">{{ errorMsg }}</div>
+
     <div class="plan-content" v-if="plan">
       <!-- 左侧：5张卡片布局 -->
       <div class="cards-section">
@@ -74,6 +76,8 @@
       </button>
     </div>
 
+    <div v-if="!plan && !loading" class="empty-state">暂无方案数据，请点击「一键生成今日方案」</div>
+
     <div class="loading-container" v-if="loading">
       <div class="loading-spinner">🔄</div>
       <p>正在生成个性化方案...</p>
@@ -83,10 +87,12 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { executeDifyWorkflow, getPersonalizedPlan } from '@/api/personalized'
+import { generatePersonalizedTodo, getPersonalizedPlan } from '@/api/personalized'
 
 const loading = ref(false)
 const plan = ref(null)
+const errorMsg = ref('')
+const getUserId = () => localStorage.getItem('currentUserId') || ''
 const currentDate = computed(() => {
   const today = new Date()
   return today.toISOString().split('T')[0]
@@ -95,64 +101,19 @@ const currentDate = computed(() => {
 // 今日待办清单
 const dailyTasks = ref([])
 
-// 模拟周计划数据 - 符合用户要求的输出格式
-const mockPlan = {
-  plan: {
-    report_data: [
-      {
-        title: "深呼吸放松",
-        detail: "每天花5分钟进行深呼吸练习，吸气时数到4，屏住呼吸数到4，然后呼气数到6。这有助于降低压力水平。",
-        action_type: "meditation",
-        completed: false
-      },
-      {
-        title: "规律运动",
-        detail: "每周至少进行150分钟中等强度运动，如快走或游泳。运动能释放内啡肽，改善情绪和睡眠质量。",
-        action_type: "exercise",
-        completed: false
-      },
-      {
-        title: "建立睡眠习惯",
-        detail: "保持固定的作息时间，睡前1小时避免使用电子设备。舒适的睡眠环境和睡前放松有助于提高睡眠质量。",
-        action_type: "sleep",
-        completed: false
-      },
-      {
-        title: "感恩日记",
-        detail: "每天记录3件让你感激的事情。这个简单练习可以帮助转移注意力，培养积极心态。",
-        action_type: "journaling",
-        completed: false
-      },
-      {
-        title: "社交联系",
-        detail: "每周至少与朋友或家人进行一次有意义的交流。良好的人际关系是心理健康的重要保护因素。",
-        action_type: "social",
-        completed: false
-      }
-    ],
-    count: 5,
-    status: "success"
-  }
-}
-
-// 加载方案
+// 加载方案：调用真实后端接口，失败时诚实提示（不再回退模拟数据）
 const loadPlan = async () => {
   loading.value = true
+  errorMsg.value = ''
   try {
-    // 尝试调用API获取方案
-    // const response = await getPersonalizedPlan()
-    // plan.value = response.data
-    
-    // 使用模拟数据
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    plan.value = mockPlan.plan
-    // 初始化待办清单
+    const response = await getPersonalizedPlan({ userId: getUserId() })
+    plan.value = (response && response.data && response.data.plan) || null
+    if (!plan.value) throw new Error('接口未返回方案数据')
     initDailyTasks()
   } catch (error) {
     console.error('加载方案失败:', error)
-    // 加载失败时使用模拟数据
-    plan.value = mockPlan.plan
-    initDailyTasks()
+    errorMsg.value = '方案加载失败，请稍后重试'
+    plan.value = null
   } finally {
     loading.value = false
   }
@@ -167,39 +128,29 @@ const initDailyTasks = () => {
   ]
 }
 
-// 一键生成今日方案
+// 一键生成今日方案：使用真实用户ID，失败时诚实提示
 const generateTodayPlan = async () => {
+  const userId = getUserId()
+  if (!userId) {
+    errorMsg.value = '请先登录后再生成方案'
+    return
+  }
   loading.value = true
+  errorMsg.value = ''
   try {
-    // 调用Dify API生成今日方案 - 使用用户提供的配置
-    const response = await executeDifyWorkflow(
-      'mental-health-plan', // workflow ID
-      {
-        user_id: '123',
-        emotion_data: {
-          date: currentDate.value,
-          current_mood: '平静',
-          stress_level: '中等'
-        }
-      },
-      {
-        baseURL: 'http://localhost/v1',
-        apiKey: 'app-G5SGifTMdXfUmGNu9rnGMuJF'
-      }
-    )
-    
-    // 处理API响应，将内容分配到卡片中
-    if (response && response.plan) {
-      plan.value = response.plan
+    const response = await generatePersonalizedTodo({
+      userId,
+      preferences: { focus: 'daily_maintenance', intensity: 'moderate' }
+    })
+    if (response && response.data && response.data.plan) {
+      plan.value = response.data.plan
     } else {
-      throw new Error('API返回格式不正确')
+      throw new Error('接口返回格式不正确')
     }
   } catch (error) {
     console.error('生成今日方案失败:', error)
-    // API失败时使用Mock数据
-    plan.value = mockPlan.plan
+    errorMsg.value = '方案生成失败，请稍后重试'
   } finally {
-    // 重置待办清单
     initDailyTasks()
     loading.value = false
   }
@@ -211,7 +162,7 @@ const getCardIcon = (actionType) => {
     meditation: '🧘',
     exercise: '🏃',
     sleep: '😴',
-    journaling: '�',
+    journaling: '📝',
     social: '👥',
     default: '✨'
   }
@@ -253,6 +204,20 @@ onMounted(() => {
 
 .page-header {
   margin-bottom: 24px;
+}
+.status-banner {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: #fef0f0;
+  color: #f56c6c;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.empty-state {
+  text-align: center;
+  padding: 60px 0;
+  color: #999;
+  font-size: 14px;
 }
 
 .page-header h2 {

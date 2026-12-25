@@ -53,5 +53,87 @@
     "emotionScore": 90,
     "aiAnalysis": "1. 情绪标签：愉悦  \n2. 情绪分数：90  \n3. 简要分析说明：  \n   - 文本“好开心”直接表达了明确的正面情绪，用“好”强化了开心的程度。  \n   - 词汇简单直接，无矛盾或隐含信息，属于高强度的愉悦状态。  \n\n（角色回复参考）  \n听得出来你整个人都轻快起来啦！这种像踩着云朵一样的雀跃感特别珍贵呢，要不要和我聊聊是什么让你这么快乐呀？",
     "createdAt": "2025-12-06T19:37:27.730Z"
+  },
+  {
+    "id": "76bc73aa-cc58-43cc-a598-182a33742437",
+    "userId": "",
+    "dataType": "text",
+    "content": "??????",
+    "timestamp": 1798033936247,
+    "emotionTag": "平静",
+    "emotionScore": 60,
+    "aiAnalysis": "（本地分析）未检测到明显情绪倾向，建议持续记录以观察变化。",
+    "createdAt": "2026-12-23T13:52:17.558Z"
+  },
+  {
+    "id": "7f16636f-8f2e-4652-a1a5-da0a0b723fb7",
+    "userId": "",
+    "dataType": "text",
+    "content": "I feel anxious and a bit sad today",
+    "timestamp": 1798039764823,
+    "emotionTag": "焦虑",
+    "emotionScore": 35,
+    "aiAnalysis": "{\"emotionTag\":\"焦虑\",\"emotionScore\":35,\"analysis\":\"用户明确表达了焦虑感，并伴有轻微的悲伤情绪，整体状态偏向负面且存在不安。\"}",
+    "createdAt": "2026-12-23T15:29:34.311Z",
+    "alertInfo": {
+      "needAlert": true,
+      "level": "high",
+      "emotionTag": "焦虑",
+      "emotionScore": 35,
+      "message": "检测到重度情绪波动，已为您推荐专业咨询师",
+      "appointment": {
+        "success": false,
+        "error": "缺少必要参数：userId或emotionTag"
+      }
+    }
+  },
+  {
+    "id": "8b085554-2335-477a-a0ab-09bffaddd5b1",
+    "userId": "",
+    "dataType": "text",
+    "content": "I feel happy and relaxed today",
+    "timestamp": 1798039890685,
+    "emotionTag": "愉悦",
+    "emotionScore": 85,
+    "aiAnalysis": "用户表达了开心和放松的感受，整体情绪积极正面，状态良好。",
+    "createdAt": "2026-12-23T15:31:38.519Z"
+  },
+  {
+    "id": "68c641d0-3682-4d9b-8ddf-adb73dda2127",
+    "userId": "02b42ded-bf1d-495f-b126-a0037acb623a",
+    "dataType": "text",
+    "content": "今天工作压力很大，非常焦虑，晚上也睡不好",
+    "timestamp": 1798097719436,
+    "emotionTag": "焦虑",
+    "emotionScore": 25,
+    "aiAnalysis": "用户明确表达了因工作压力导致的焦虑感，并伴有睡眠困扰，显示出较高的心理紧张状态。",
+    "createdAt": "2026-12-24T07:35:19.436Z",
+    "alertInfo": {
+      "needAlert": true,
+      "level": "high",
+      "emotionTag": "焦虑",
+      "emotionScore": 25,
+      "message": "检测到重度情绪波动，已为您推荐专业咨询师",
+      "appointment": {
+        "success": true,
+        "appointmentId": "APT-1798097719441",
+        "consultantId": "C001",
+        "consultantName": "林静怡",
+        "emotionTag": "焦虑",
+        "timeSlot": "2026-12-25 14:00-15:00",
+        "status": "pending"
+      }
+    }
+  },
+  {
+    "id": "18fc41d5-f8a9-41d3-9816-601c29863c18",
+    "userId": "02b42ded-bf1d-495f-b126-a0037acb623a",
+    "dataType": "text",
+    "content": "和朋友聊天很开心，心情愉悦平静",
+    "timestamp": 1798097722638,
+    "emotionTag": "愉悦",
+    "emotionScore": 85,
+    "aiAnalysis": "用户表达了与朋友互动后的积极感受，情绪状态正面且放松。",
+    "createdAt": "2026-12-24T07:35:22.638Z"
   }
 ]

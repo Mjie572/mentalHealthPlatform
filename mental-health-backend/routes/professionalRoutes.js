@@ -7,28 +7,7 @@
 const express = require('express')
 const router = express.Router()
 const professionalService = require('../services/professionalService')
-const GlobalConfig = require('../config/GlobalConfig')
-
-/**
- * 统一响应格式
- */
-const send = (res, code, data = null, msg = 'ok') => {
-  res.json({ code, msg, data })
-}
-
-/**
- * 获取当前用户ID
- */
-const getCurrentUserId = (req) => {
-  if (req.user && req.user.uid) {
-    return req.user.uid
-  }
-  if (req.session && req.session.userId) {
-    return req.session.userId
-  }
-  const userId = req.headers['x-user-id']
-  return userId || GlobalConfig.getCurrentUserId() || ''
-}
+const { send, getCurrentUserId } = require('../services/responseHelper')
 
 /**
  * 专业咨询预约接口（正式版）
@@ -51,23 +30,7 @@ router.post('/book', async (req, res) => {
       return send(res, 400, null, '参数错误：缺少emotionTag')
     }
 
-    // Demo版逻辑
-    if (GlobalConfig.systemConfig.isDemo) {
-      const matchedConsultant = GlobalConfig.demoConsultantList.find(
-        c => consultantId ? c.id === consultantId : c.tag.includes(emotionTag)
-      ) || GlobalConfig.demoConsultantList[0]
-
-      return send(res, 200, {
-        appointmentId: `DEMO-${Date.now()}`,
-        consultantId: matchedConsultant.id,
-        consultantName: matchedConsultant.name,
-        emotionTag: emotionTag || '焦虑',
-        timeSlot: timeSlot || '2024-12-10 14:00-15:00',
-        status: 'pending'
-      }, 'Demo版模拟数据：预约成功')
-    }
-
-    // 正式版逻辑：调用预约服务
+    // 调用预约服务
     const result = await professionalService.createAppointment({
       userId,
       emotionTag,

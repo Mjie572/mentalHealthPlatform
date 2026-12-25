@@ -157,44 +157,17 @@ const canSubmit = computed(() => {
   return selectedQuestion.value.questions.every(q => answers.value[q.id] !== undefined)
 })
 
-// 默认题库数据（包含90题心理健康自测量表）
-const defaultQuestionList = [
-  {
-    id: 1,
-    title: '压力评估测试',
-    description: '评估你当前的压力水平',
-    questionCount: 5,
-    duration: 5
-  },
-  {
-    id: 2,
-    title: '焦虑自评量表',
-    description: '了解你的焦虑程度',
-    questionCount: 7,
-    duration: 7
-  },
-  {
-    id: 3,
-    title: '心理健康自测量表',
-    description: '全面评估您的心理健康状况，包含90个专业问题（基于SCL-90量表）',
-    questionCount: 90,
-    duration: 20
-  }
-]
-
-// 获取题库列表
+// 获取题库列表：仅使用后端真实数据，失败时诚实显示空状态（不再回退模拟题库）
 const fetchQuestionList = async () => {
   loading.value = true
   try {
     const response = await getQuestionBankList({
       userId: currentUserId.value
     })
-    // 如果后端返回了数据，使用后端数据；否则使用默认数据
-    questionList.value = (response.data && response.data.length > 0) ? response.data : defaultQuestionList
+    questionList.value = (response.data && response.data.length) ? response.data : []
   } catch (error) {
-    console.error('获取题库列表失败，使用默认数据:', error)
-    // Demo版：使用默认模拟数据（包含90题量表）
-    questionList.value = defaultQuestionList
+    console.error('获取题库列表失败:', error)
+    questionList.value = []
   } finally {
     loading.value = false
   }

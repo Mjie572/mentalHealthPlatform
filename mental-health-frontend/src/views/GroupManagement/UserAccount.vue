@@ -22,6 +22,14 @@
         <span class="icon">🚪</span>
         <span class="text">登出</span>
       </button>
+      <router-link to="/system/assistant" class="entry-item">
+        <span class="icon">🤖</span>
+        <span class="text">界面引导助手</span>
+      </router-link>
+      <button class="entry-item" @click="handleFloatingAssistant">
+        <span class="icon">💬</span>
+        <span class="text">悬浮智能助手</span>
+      </button>
     </div>
 
     <div class="tips">
@@ -52,6 +60,14 @@ const handleLogout = () => {
   sessionStorage.removeItem('username')
   alert('您已成功登出！')
   router.push('/system/login')
+}
+
+const handleFloatingAssistant = () => {
+  // 唤起悬浮智能助手
+  const event = new CustomEvent('assistant:open', { 
+    detail: { source: 'group-management-page' } 
+  })
+  window.dispatchEvent(event)
 }
 </script>
 

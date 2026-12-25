@@ -12,5 +12,33 @@
     "email": "mjiexia7@gmail.com",
     "password_hash": "$2a$10$quhpMT.ArJvP4zqriYWvN.UxXM/i2j2bTIxGBGAGOJHwodkqqvARm",
     "createdAt": "2025-12-06T18:22:02.600Z"
+  },
+  {
+    "id": "ee789017-3731-47cc-9eae-4e652d815ed9",
+    "username": "testuser",
+    "email": "test@example.com",
+    "password_hash": "$2a$10$C6mHr2FyP7C2v3xTEiQ.qOGyM0raWGnUKwwgRiavuysB/h8YlcXdu",
+    "createdAt": "2026-12-23T13:49:18.895Z"
+  },
+  {
+    "id": "e5fe1bca-287e-4bfa-b969-4ad3880ccfd6",
+    "username": "cloudtest",
+    "email": "cloudtest@test.com",
+    "password_hash": "$2a$10$BKDfgHuhGJKYfWLI8ZnLeejqNmnEvrHaypae3xiR6p0ZYI7jrtdKy",
+    "createdAt": "2026-12-23T15:33:01.829Z"
+  },
+  {
+    "id": "02b42ded-bf1d-495f-b126-a0037acb623a",
+    "username": "smoke_1389700289",
+    "email": "smoke_1389700289@test.com",
+    "password_hash": "$2a$10$/lYmCEO0ppeIZo6muJ5vQOSKLvhWQYJwC/omTNT23dJWPvmQA6Dom",
+    "createdAt": "2026-12-24T07:35:15.111Z"
+  },
+  {
+    "id": "cdfc2d54-689d-429f-a4e8-65bc28976237",
+    "username": "browsercheck",
+    "email": "browsercheck@test.com",
+    "password_hash": "$2a$10$lRJ.hSp7EZy1jljcYp4VVei.UrY.2Ec7lB.lmMl0IVJ/IZIbTtRFq",
+    "createdAt": "2026-12-24T07:37:39.764Z"
   }
 ]

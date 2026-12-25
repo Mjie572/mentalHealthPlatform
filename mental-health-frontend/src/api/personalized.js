@@ -4,7 +4,6 @@
  */
 
 import request from './request'
-import axios from 'axios'
 
 // 获取个性化方案
 export const getPersonalizedPlan = (params) => {
@@ -24,44 +23,22 @@ export const getDataReport = (params) => {
   })
 }
 
-// 获取统计数据
-export const getStatistics = (params) => {
+// Dify API调用 - 生成个性化TodoList
+export const generatePersonalizedTodo = (data) => {
   return request({
-    url: '/personalized/statistics',
-    method: 'get',
-    params
+    url: '/personalized/todo',
+    method: 'post',
+    data
   })
 }
 
-// Dify API调用 - 执行workflow
-export const executeDifyWorkflow = async (workflowId, inputs, customConfig = {}) => {
-  try {
-    // 使用传入的自定义配置或默认配置
-    const baseURL = customConfig.baseURL || import.meta.env.VITE_DIFY_API_BASE_URL || 'http://localhost/v1'
-    const apiKey = customConfig.apiKey || import.meta.env.VITE_DIFY_API_KEY || 'app-PH0D2DOOijRpNw7zVk5vPRaa'
-    
-    const response = await axios.post(
-      `${baseURL}/workflows/${workflowId}/run`,
-      {
-        inputs,
-        response_mode: 'blocking'
-      },
-      {
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        timeout: 30000
-      }
-    )
-    return response.data
-  } catch (error) {
-    console.error('Dify API调用失败:', error)
-    throw error
-  }
+// 执行 Dify 工作流（经后端代理，避免在前端暴露 API Key）
+// Report.vue 调用：executeDifyWorkflow(workflowId, inputs, config)，期望返回 { code, data: { report } }
+export const executeDifyWorkflow = (workflowId, inputs = {}, config = {}) => {
+  return request({
+    url: '/personalized/workflow',
+    method: 'post',
+    data: { workflowId, inputs, config }
+  })
 }
-
-// 使用示例：
-// import { executeDifyWorkflow } from '@/api/personalized'
-// const result = await executeDifyWorkflow('workflow-id', { user_id: '123', emotion_data: {...} })
 

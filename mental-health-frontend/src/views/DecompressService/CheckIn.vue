@@ -257,17 +257,8 @@ const loadTodayCheckIn = async () => {
       todayCheckIn.value = null
     }
   } catch (error) {
-    console.error('加载今日打卡状态失败，使用本地存储:', error)
-    // Demo版：从本地存储加载
-    const localRecords = JSON.parse(localStorage.getItem(`checkin_${currentUserId.value}`) || '[]')
-    const today = formatDate(new Date(), 'YYYY-MM-DD')
-    const todayRecord = localRecords.find(record => formatDate(record.checkInTime, 'YYYY-MM-DD') === today)
-    
-    if (todayRecord) {
-      todayCheckIn.value = todayRecord
-    } else {
-      todayCheckIn.value = null
-    }
+    console.error('加载今日打卡状态失败:', error)
+    todayCheckIn.value = null
   }
 }
 
@@ -322,57 +313,7 @@ const doCheckIn = async () => {
     alert(`打卡成功！完成"${todayCheckIn.value.activityName}"，获得 ${todayCheckIn.value.points} 积分`)
   } catch (error) {
     console.error('打卡失败:', error)
-    // Demo版：如果后端不可用，使用本地存储模拟
-    const points = selectedActivity.value.points
-    const checkInTime = new Date().toISOString()
-    const today = formatDate(new Date(), 'YYYY-MM-DD')
-    
-    // 保存到本地存储（Demo版）
-    const localRecords = JSON.parse(localStorage.getItem(`checkin_${currentUserId.value}`) || '[]')
-    const newRecord = {
-      id: Date.now(),
-      userId: currentUserId.value,
-      checkInTime: checkInTime,
-      date: today,
-      points: points,
-      activityId: selectedActivity.value.id,
-      activityName: selectedActivity.value.name,
-      activityType: selectedActivity.value.type
-    }
-    localRecords.push(newRecord)
-    localStorage.setItem(`checkin_${currentUserId.value}`, JSON.stringify(localRecords))
-    
-    // 更新积分（本地存储）
-    const localPoints = JSON.parse(localStorage.getItem(`points_${currentUserId.value}`) || '{"totalPoints": 0, "history": []}')
-    localPoints.totalPoints = (localPoints.totalPoints || 0) + points
-    localPoints.history.push({
-      id: Date.now(),
-      points: points,
-      source: 'checkin',
-      description: `完成${selectedActivity.value.name}`,
-      createTime: checkInTime
-    })
-    localStorage.setItem(`points_${currentUserId.value}`, JSON.stringify(localPoints))
-    
-    // 更新今日打卡状态
-    todayCheckIn.value = {
-      id: newRecord.id,
-      checkInTime: checkInTime,
-      points: points,
-      activityName: selectedActivity.value.name
-    }
-    
-    // 清空选择
-    selectedActivity.value = null
-    
-    // 立即更新所有数据
-    pointsInfo.value.totalPoints = localPoints.totalPoints
-    await Promise.all([
-      loadCheckInRecords(), // 这会重新计算连续天数
-      loadPointsHistory()
-    ])
-    
-    alert(`打卡成功！完成"${todayCheckIn.value.activityName}"，获得 ${points} 积分（Demo版本地数据）`)
+    alert('打卡失败，请稍后重试')
   } finally {
     checking.value = false
   }
@@ -420,16 +361,9 @@ const loadCheckInRecords = async () => {
         allRecords = checkInRecords.value
       }
     } catch (error) {
-      console.error('加载打卡记录失败，使用本地存储:', error)
-      // Demo版：从本地存储加载
-      const localRecords = JSON.parse(localStorage.getItem(`checkin_${currentUserId.value}`) || '[]')
-      allRecords = localRecords
-      
-      // 根据筛选条件过滤
-      checkInRecords.value = localRecords.filter(record => {
-        const recordDate = formatDate(record.checkInTime, 'YYYY-MM-DD')
-        return startDate <= recordDate && recordDate <= formatDate(now, 'YYYY-MM-DD')
-      }).sort((a, b) => new Date(b.checkInTime) - new Date(a.checkInTime))
+      console.error('加载打卡记录失败:', error)
+      checkInRecords.value = []
+      allRecords = []
     }
     
     // 计算连续打卡天数和总打卡天数（使用所有记录）
@@ -518,10 +452,8 @@ const loadPointsInfo = async () => {
     })
     pointsInfo.value = response.data || { totalPoints: 0 }
   } catch (error) {
-    console.error('加载积分信息失败，使用本地存储:', error)
-    // Demo版：从本地存储加载
-    const localPoints = JSON.parse(localStorage.getItem(`points_${currentUserId.value}`) || '{"totalPoints": 0, "history": []}')
-    pointsInfo.value = { totalPoints: localPoints.totalPoints || 0 }
+    console.error('加载积分信息失败:', error)
+    pointsInfo.value = { totalPoints: 0 }
   }
 }
 
@@ -538,10 +470,8 @@ const loadPointsHistory = async () => {
     
     pointsHistory.value = response.data || []
   } catch (error) {
-    console.error('加载积分历史失败，使用本地存储:', error)
-    // Demo版：从本地存储加载
-    const localPoints = JSON.parse(localStorage.getItem(`points_${currentUserId.value}`) || '{"totalPoints": 0, "history": []}')
-    pointsHistory.value = (localPoints.history || []).slice(-20).reverse() // 最新的在前
+    console.error('加载积分历史失败:', error)
+    pointsHistory.value = []
   } finally {
     historyLoading.value = false
   }
@@ -558,7 +488,7 @@ const loadPointsRules = async () => {
   }
 }
 
-// 默认积分规则（Demo版）
+// 默认积分规则（后端不可用时的静态兜底配置）
 const getDefaultRules = () => {
   return [
     { action: '每日打卡', points: 10 },

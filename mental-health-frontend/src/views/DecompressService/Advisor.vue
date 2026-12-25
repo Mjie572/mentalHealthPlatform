@@ -146,7 +146,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { callDifyAdvisor, getDifyHistory } from '@/api/decompress'
+import { callDifyCounselor, getDifyHistory } from '@/api/decompress'
 import { useGlobalState, useCrossModuleState, setCurrentUserId } from '@/store'
 import { formatDate } from '@/utils'
 
@@ -258,7 +258,7 @@ const sendMessage = async () => {
   loading.value = true
   
   try {
-    await callDifyAdvisor(
+    await callDifyCounselor(
       {
         userId: currentUserId.value, // 关联currentUserId传递用户标识
         message: userMessage,
@@ -327,17 +327,6 @@ const sendMessage = async () => {
     await nextTick()
     scrollToBottom()
   }
-}
-
-// 获取模拟回复（Demo版）
-const getMockResponse = (userMessage) => {
-  const responses = [
-    '我理解您的感受。建议您尝试深呼吸，放松身心。',
-    '压力是正常的，重要的是找到适合自己的缓解方式。可以尝试运动、听音乐或与朋友交流。',
-    '睡眠问题可能与压力有关。建议保持规律的作息时间，睡前避免使用电子设备。',
-    '保持积极心态需要时间和练习。可以尝试记录每天的小确幸，培养感恩的习惯。'
-  ]
-  return responses[Math.floor(Math.random() * responses.length)]
 }
 
 // 加载历史记录

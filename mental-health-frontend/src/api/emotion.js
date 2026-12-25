@@ -42,24 +42,4 @@ export const getEmotionHistory = (params = {}) => {
   })
 }
 
-/**
- * AI情绪分析接口（直接调用，不推荐，建议通过submit接口）
- * 请求地址：/api/ai/emotion-analyze
- * 请求方式：POST
- * 参数（body）：content（String）、dataType（String）
- */
-export const analyzeEmotion = (data) => {
-  return request({
-    url: '/ai/emotion-analyze',
-    method: 'post',
-    data: {
-      content: data.content,
-      dataType: data.dataType // text/voice/behavior
-    }
-  })
-}
-
-// 兼容旧接口名称（保留）
-export const collectEmotion = submitEmotion
-export const getEmotionArchive = getEmotionHistory
 

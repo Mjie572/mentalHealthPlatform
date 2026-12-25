@@ -1,0 +1,21 @@
+{
+  "02b42ded-bf1d-495f-b126-a0037acb623a": {
+    "totalPoints": 20,
+    "history": [
+      {
+        "id": 1,
+        "points": 10,
+        "source": "checkin",
+        "description": "完成深呼吸练习",
+        "createTime": "2026-12-24T07:45:11.372Z"
+      },
+      {
+        "id": 2,
+        "points": 10,
+        "source": "checkin",
+        "description": "完成深呼吸练习",
+        "createTime": "2026-12-24T07:47:31.841Z"
+      }
+    ]
+  }
+}

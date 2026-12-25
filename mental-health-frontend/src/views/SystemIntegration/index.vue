@@ -155,23 +155,5 @@
   font-size: 24px;
   color: var(--text-secondary);
 }
-
-.dev-tips {
-  background: var(--soft-gradient);
-  border-radius: var(--border-radius-lg);
-  padding: 18px;
-  border-left: 4px solid var(--accent-color);
-}
-
-.dev-tips h4 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 10px;
-}
-
-.dev-tips ul { list-style: none; padding: 0; }
-.dev-tips li { font-size: 14px; color: var(--text-secondary); padding: 6px 0; padding-left: 20px; position: relative; }
-.dev-tips li::before { content: '•'; position: absolute; left: 0; color: var(--accent-color); }
 </style>
 

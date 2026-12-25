@@ -2,7 +2,7 @@
   <div class="positive-content">
     <div class="page-header">
       <h2>内容推送</h2>
-      <p>成员C开发：对接内容推送功能</p>
+      <p>根据你的心情获取个性化正向内容推荐</p>
     </div>
 
     <div class="card">

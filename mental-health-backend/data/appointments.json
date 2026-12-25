@@ -46,5 +46,17 @@
     "status": "pending",
     "createdAt": "2025-12-06T19:32:04.735Z",
     "updatedAt": "2025-12-06T19:32:04.735Z"
+  },
+  {
+    "id": "8c7755cf-8a75-41c1-a931-7707315ff4d1",
+    "appointmentId": "APT-1798097719441",
+    "userId": "02b42ded-bf1d-495f-b126-a0037acb623a",
+    "consultantId": "C001",
+    "consultantName": "林静怡",
+    "emotionTag": "焦虑",
+    "timeSlot": "2026-12-25 14:00-15:00",
+    "status": "pending",
+    "createdAt": "2026-12-24T07:35:19.441Z",
+    "updatedAt": "2026-12-24T07:35:19.441Z"
   }
 ]

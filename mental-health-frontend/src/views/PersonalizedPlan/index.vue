@@ -2,7 +2,7 @@
   <div class="module-personalized">
     <div class="module-header">
       <h2 class="module-title">个性化心理方案与数据</h2>
-      <p class="module-desc">成员D开发：后端 + 数据可视化，需报告展示页面</p>
+      <p class="module-desc">基于真实心理数据，生成专属方案与可视化报告</p>
     </div>
 
     <div class="function-list">
@@ -13,7 +13,7 @@
         <div class="function-icon">📋</div>
         <div class="function-content">
           <h3 class="function-title">个性化方案</h3>
-          <p class="function-desc">成员D开发：对接个性化方案功能</p>
+          <p class="function-desc">获取专属心理健康建议与今日任务</p>
         </div>
         <span class="function-arrow">›</span>
       </div>
@@ -25,27 +25,16 @@
         <div class="function-icon">📊</div>
         <div class="function-content">
           <h3 class="function-title">数据报告</h3>
-          <p class="function-desc">成员D开发：对接数据可视化与报告展示</p>
+          <p class="function-desc">查看情绪趋势、压力指数与干预效果报告</p>
         </div>
         <span class="function-arrow">›</span>
       </div>
-    </div>
-
-    <div class="dev-tips">
-      <h4>开发提示</h4>
-      <ul>
-        <li>本模块路由前缀：/personalized</li>
-        <li>组件命名规范：Pers-xxx.vue（如 Pers-Report.vue）</li>
-        <li>API接口文件：api/personalized.js</li>
-        <li>样式文件：personalized-styles.css（模块内样式隔离）</li>
-        <li>数据可视化建议使用 ECharts 或 Chart.js</li>
-      </ul>
     </div>
   </div>
 </template>
 
 <script setup>
-// 成员D：个性化心理方案与数据模块首页
+// 个性化心理方案与数据模块首页
 </script>
 
 <style scoped>
@@ -124,40 +113,6 @@
 .function-arrow {
   font-size: 24px;
   color: var(--text-secondary);
-}
-
-.dev-tips {
-  background: #e6f7ff;
-  border-radius: var(--border-radius-lg);
-  padding: 20px;
-  border-left: 4px solid var(--info-color);
-}
-
-.dev-tips h4 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 12px;
-}
-
-.dev-tips ul {
-  list-style: none;
-  padding: 0;
-}
-
-.dev-tips li {
-  font-size: 14px;
-  color: var(--text-secondary);
-  padding: 6px 0;
-  padding-left: 20px;
-  position: relative;
-}
-
-.dev-tips li::before {
-  content: '•';
-  position: absolute;
-  left: 0;
-  color: var(--info-color);
 }
 </style>
 

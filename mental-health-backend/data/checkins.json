@@ -1,0 +1,14 @@
+{
+  "02b42ded-bf1d-495f-b126-a0037acb623a": [
+    {
+      "id": 1,
+      "userId": "02b42ded-bf1d-495f-b126-a0037acb623a",
+      "checkInTime": "2026-12-24T07:47:31.841Z",
+      "date": "2026-12-24",
+      "points": 10,
+      "activityId": "breathing",
+      "activityName": "深呼吸练习",
+      "activityType": "relax"
+    }
+  ]
+}

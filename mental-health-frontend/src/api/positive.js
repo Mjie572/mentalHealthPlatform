@@ -5,15 +5,6 @@
 
 import request from './request'
 
-// 获取内容推送列表
-export const getContentList = (params) => {
-  return request({
-    url: '/positive/content',
-    method: 'get',
-    params
-  })
-}
-
 // 获取日记列表
 export const getDiaryList = (params) => {
   return request({
@@ -47,22 +38,10 @@ export const updateDiary = (id, data) => {
 
 
 export const postPositiveContent = async (data) => {
-  const base = import.meta.env.VITE_API_BASE_URL || '/api'
-  const url = (base.endsWith('/') ? base.slice(0, -1) : base) + '/positive/content'
-  try {
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data || {})
-    })
-    const json = await resp.json()
-    return json
-  } catch (e) {
-    return request({
-      url: '/positive/content',
-      method: 'post',
-      data
-    })
-  }
+  return request({
+    url: '/positive/content',
+    method: 'post',
+    data
+  })
 }
 

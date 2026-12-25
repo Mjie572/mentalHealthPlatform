@@ -54,36 +54,11 @@
         <span class="function-arrow">›</span>
       </router-link>
     </div>
-
-    <div class="dev-tips">
-      <h4>开发提示</h4>
-      <ul>
-        <li>本模块路由前缀：/decompress</li>
-        <li>组件命名规范：Decom-xxx.vue（如 Decom-GamePlaceholder.vue）</li>
-        <li>API接口文件：api/decompress.js</li>
-        <li>样式文件：decompress-styles.css（模块内样式隔离）</li>
-        <li>占位组件位置：components/decompress/GamePlaceholder.vue</li>
-      </ul>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-
-const router = useRouter()
-
-// 确保路由正常工作
-onMounted(() => {
-  console.log('多维解压服务页面已加载')
-  console.log('可用路由:', [
-    '/decompress/games',
-    '/decompress/questionnaire',
-    '/decompress/advisor',
-    '/decompress/checkin'
-  ])
-})
+// 多维解压服务模块首页
 </script>
 
 <style scoped>
@@ -181,40 +156,6 @@ onMounted(() => {
 .function-arrow {
   font-size: 24px;
   color: var(--text-secondary);
-}
-
-.dev-tips {
-  background: var(--secondary-light);
-  border-radius: var(--border-radius-lg);
-  padding: 20px;
-  border-left: 4px solid var(--secondary-color);
-}
-
-.dev-tips h4 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 12px;
-}
-
-.dev-tips ul {
-  list-style: none;
-  padding: 0;
-}
-
-.dev-tips li {
-  font-size: 14px;
-  color: var(--text-secondary);
-  padding: 6px 0;
-  padding-left: 20px;
-  position: relative;
-}
-
-.dev-tips li::before {
-  content: '•';
-  position: absolute;
-  left: 0;
-  color: var(--secondary-color);
 }
 </style>
 

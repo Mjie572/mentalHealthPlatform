@@ -12,6 +12,15 @@ const routes = [
         name: 'Dashboard',
         component: () => import('@/views/Dashboard/index.vue')
       },
+      // 登录/注册常用路径别名，避免 /login、/register 无匹配路由警告
+      {
+        path: 'login',
+        redirect: '/system/login'
+      },
+      {
+        path: 'register',
+        redirect: '/system/register'
+      },
       // 成员A：AI情绪监控与预警模块
       {
         path: 'emotion',

@@ -2,7 +2,7 @@
   <div class="positive-diary">
     <div class="page-header">
       <h2>感恩日记</h2>
-      <p>成员C开发：对接日记组件</p>
+      <p>书写感恩日记，记录生活中的美好瞬间</p>
     </div>
 
     <div class="card">

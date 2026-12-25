@@ -2,7 +2,7 @@
   <div class="emotion-alert">
     <div class="page-header">
       <h2>预警通知组件</h2>
-      <p>成员A开发：对接预警系统，显示重度情绪预警信息</p>
+      <p>查看重度情绪预警信息及咨询师推荐</p>
     </div>
 
     <div class="alert-container">

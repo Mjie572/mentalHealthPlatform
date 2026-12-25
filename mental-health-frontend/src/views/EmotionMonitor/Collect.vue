@@ -2,7 +2,7 @@
   <div class="emotion-collect">
     <div class="page-header">
       <h2>情绪采集</h2>
-      <p>成员A开发：对接情绪采集接口，支持text/voice/behavior三类数据类型</p>
+      <p>记录当下的情绪状态，支持文本、语音转写、行为记录三种方式</p>
     </div>
 
     <div class="collect-container">
@@ -85,7 +85,6 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { submitEmotion } from '@/api/emotion'
-import { currentUserId, systemConfig } from '@/utils/common'
 
 // 数据类型选项
 const dataTypes = [

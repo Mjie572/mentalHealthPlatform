@@ -8,27 +8,7 @@ const express = require('express')
 const router = express.Router()
 const moduleIntegrationService = require('../services/moduleIntegrationService')
 const GlobalConfig = require('../config/GlobalConfig')
-
-/**
- * 统一响应格式
- */
-const send = (res, code, data = null, msg = 'ok') => {
-  res.json({ code, msg, data })
-}
-
-/**
- * 获取当前用户ID
- */
-const getCurrentUserId = (req) => {
-  if (req.user && req.user.uid) {
-    return req.user.uid
-  }
-  if (req.session && req.session.userId) {
-    return req.session.userId
-  }
-  const userId = req.headers['x-user-id']
-  return userId || GlobalConfig.getCurrentUserId() || ''
-}
+const { send, getCurrentUserId } = require('../services/responseHelper')
 
 /**
  * 模块3：内容推荐 - 获取情绪数据接口

@@ -19,14 +19,14 @@ import { reactive, readonly } from 'vue'
 // ========== 全局共享状态 ==========
 const globalState = reactive({
   // 用户隔离（必须）
-  currentUserId: localStorage.getItem('currentUserId') || 'demo_user_001',
-  
+  currentUserId: localStorage.getItem('currentUserId') || '',
+
   // 权限控制（可选）
   userRole: localStorage.getItem('userRole') || 'user',
-  
-  // 系统配置（必须，包含debug模式）
+
+  // 系统配置
   systemConfig: {
-    debug: true, // Demo版标识
+    debug: true, // 调试日志开关
     apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
     difyApiUrl: '/api/ai',
     version: '1.0.0'

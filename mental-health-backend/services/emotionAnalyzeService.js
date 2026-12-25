@@ -6,10 +6,13 @@
 
 const axios = require('axios')
 const GlobalConfig = require('../config/GlobalConfig')
+const { stripMarkdown, stripReasoning } = require('../utils/stripMarkdown')
 
-// Dify API配置
-const DIFY_BASE_URL = 'http://localhost:9001/v1'
-const DIFY_API_KEY = 'app-E60XsJdpfPZGWvb2f4rkhmTU' // 情绪监控师智能体密钥
+// Dify API配置（统一从环境变量读取，与 server.js / 其它模块共享同一 DIFY_BASE_URL）
+// 地址：默认与全局一致 http://localhost/v1；如自托管在其它端口/域名，请在 .env 修改 DIFY_BASE_URL
+const DIFY_BASE_URL = process.env.DIFY_BASE_URL || 'http://localhost/v1'
+// 密钥：优先使用 .env 中的 DIFY_EMOTION_API_KEY（情绪监控师智能体）
+const DIFY_API_KEY = process.env.DIFY_EMOTION_API_KEY || 'app-E60XsJdpfPZGWvb2f4rkhmTU' // 情绪监控师智能体密钥
 
 /**
  * 调用Dify情绪监控师智能体分析情绪
@@ -19,19 +22,7 @@ const DIFY_API_KEY = 'app-E60XsJdpfPZGWvb2f4rkhmTU' // 情绪监控师智能体�
  */
 async function analyzeEmotion(content, dataType) {
   try {
-    // Demo版返回模拟结果
-    if (GlobalConfig.systemConfig.isDemo) {
-      const mockTag = GlobalConfig.emotionCommonTags[Math.floor(Math.random() * GlobalConfig.emotionCommonTags.length)]
-      return {
-        success: true,
-        emotionTag: mockTag,
-        emotionScore: Math.floor(Math.random() * 40) + 60, // 60-100
-        analysis: `Demo版AI分析结果：检测到${mockTag}情绪，建议关注心理健康状态`,
-        severity: mockTag === '低落' || mockTag === '焦虑' ? 'high' : 'normal'
-      }
-    }
-
-    // 正式版：调用Dify API（工作流编排对话型应用）
+    // 调用Dify API（工作流编排对话型应用）
     // 根据Dify API文档：POST /chat-messages
     // 根据测试，简化query格式，避免400错误
     const dataTypeText = dataType === 'text' ? '文本' : dataType === 'voice' ? '语音转文字' : '行为'
@@ -94,7 +85,8 @@ async function analyzeEmotion(content, dataType) {
       throw new Error(`Dify API返回异常事件类型: ${difyResult.event}`)
     }
 
-    const answer = difyResult.answer || ''
+    // 剥离推理模型的 <think> 思考块，避免前缀干扰 JSON 解析、避免 analysis 字段泄漏推理
+    const answer = stripReasoning(difyResult.answer || '')
     
     if (!answer || answer.trim().length === 0) {
       throw new Error('Dify API返回空答案')
@@ -213,7 +205,7 @@ async function analyzeEmotion(content, dataType) {
       success: true,
       emotionTag,
       emotionScore,
-      analysis: answer,
+      analysis: stripMarkdown(analysis),
       severity,
       conversationId: difyResult.conversation_id || '',
       messageId: difyResult.message_id || ''
